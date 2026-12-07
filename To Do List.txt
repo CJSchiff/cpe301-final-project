@@ -1,0 +1,15 @@
+Make the primary loop that takes it to ACTIVE
+  RTC seems to be implemented right, so shouldn't prove an issue
+  Need to note down the time and maybe raise a flag when the humidity is outside of threshold
+  If so, it notes down the current time and raises a flag!  (If flag is already up, it doesn't)
+  That way, it doesn't constantly reset the timer!
+  The flag goes down if the humidity is ever in tolerance, which also allows it to note a new time
+  If the given amount of time passes (24 hours for real thing, ~5 seconds for demonstration), switches to ACTIVE
+  and the buzzer goes off until RESET/OFF is hit or it enters tolerance!
+Test the humidity sensor and see what 'wet', 'dry', and 'somewhere inbetween' are, roughly.
+  Then we just have the threshold and tolerance divide 'somewhere inbetween' from the other two!
+Redo the diagrams to remove the potentiometer!
+Have LCD show the current humidity value, along with a notice of mode(?)
+  And maybe whether or not it's outside threshold and counting down currently!
+
+Add to this or remove from this as stuff gets fixed!  Thank you!
