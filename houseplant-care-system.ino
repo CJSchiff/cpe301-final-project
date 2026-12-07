@@ -1,5 +1,8 @@
 // Group 20
 
+// Library imports
+#include <RTClib.h>
+
 // PIN/REGISTER DEFINITION
 // Timer and Port B (Buzzer, etc)
 volatile unsigned char *myTCCR1A = (unsigned char *) 0x80;
@@ -34,12 +37,13 @@ unsigned int currentTicks = 65535;
 unsigned char timer_running = 0;
 volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
 // RTC definition?
-
+RTC_DS1307 rtc;
 // buzzes periodically rather than any melody; ergo, no frequencies needed
 
 void setup() {
  // put your setup code here, to run once:
  attachInterrupt(0, startButton, RISING);
+ rtc.begin();
 }
 
 void loop() {
