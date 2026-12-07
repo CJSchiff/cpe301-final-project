@@ -20,6 +20,27 @@ bool stopFlag = true;
  volatile unsigned char *myUCSR0C = (unsigned char *)0x00C2;
  volatile unsigned int  *myUBRR0  = (unsigned int *) 0x00C4;
  volatile unsigned char *myUDR0   = (unsigned char *)0x00C6;
-// 
+
+// OTHER DEFINITION
+// global ticks counter
+unsigned int currentTicks = 65535;
+unsigned char timer_running = 0;
+volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
 
 // buzzes periodically rather than any melody; ergo, no frequencies needed
+
+void setup() {
+ // put your setup code here, to run once:
+ attachInterrupt(INT0_vect, startButton, RISING)
+}
+
+void loop() {
+ // put your main code here, to run repeatedly:
+}
+
+// Start Button ISR
+void startButton() {
+  if(mode == 0) {
+   mode = 1;
+  }
+}
