@@ -39,7 +39,7 @@ volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else)
 
 void setup() {
  // put your setup code here, to run once:
- attachInterrupt(INT0_vect, startButton, RISING)
+ attachInterrupt(0, startButton, RISING);
 }
 
 void loop() {
