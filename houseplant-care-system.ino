@@ -12,13 +12,20 @@ volatile unsigned char *portDDRB = (unsigned char *) 0x24;
 volatile unsigned char *portB = (unsigned char *) 0x25;
 volatile unsigned int frequency = 440;
 bool stopFlag = true;
+// Sensor
+volatile unsigned char* my_ADMUX = (unsigned char*) 0x7C;
+volatile unsigned char* my_ADCSRB = (unsigned char*) 0x7B;
+volatile unsigned char* my_ADCSRA = (unsigned char*) 0x7A;
+volatile unsigned int* my_ADC_DATA = (unsigned int*) 0x78;
+unsigned char* channel0 = (unsigned char*) 0b0000;
+int threshold = 7; // for now!  ensures anything above covers most of it!
 // Serial Monitor
  #define RDA 0x80
  #define TBE 0x20  
  volatile unsigned char *myUCSR0A = (unsigned char *)0x00C0;
  volatile unsigned char *myUCSR0B = (unsigned char *)0x00C1;
  volatile unsigned char *myUCSR0C = (unsigned char *)0x00C2;
- volatile unsigned int  *myUBRR0  = (unsigned int *) 0x00C4;
+ volatile unsigned int *myUBRR0  = (unsigned int *) 0x00C4;
  volatile unsigned char *myUDR0   = (unsigned char *)0x00C6;
 
 // OTHER DEFINITION
@@ -26,6 +33,7 @@ bool stopFlag = true;
 unsigned int currentTicks = 65535;
 unsigned char timer_running = 0;
 volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
+// RTC definition?
 
 // buzzes periodically rather than any melody; ergo, no frequencies needed
 
@@ -36,6 +44,142 @@ void setup() {
 
 void loop() {
  // put your main code here, to run repeatedly:
+}
+
+// All ADC/Analog Stuff
+void adc_init() //write your code after each commented line and follow the instruction 
+{
+  // setup the A register
+ // set bit 7 to 1 to enable the ADC 
+ *my_ADCSRA |= 0b10000000;
+ // clear bit 5 to 0 to disable the ADC trigger mode
+ *my_ADCSRA &= 0b11011111;
+ // clear bit 3 to 0 to disable the ADC interrupt 
+ *my_ADCSRA &= 0b11110111;
+ // clear bit 0-2 to 0 to set prescaler selection to slow reading
+ *my_ADCSRA &= 0b11111000;
+
+  // setup the B register
+ // clear bit 3 to 0 to reset the channel and gain bits
+ *my_ADCSRB &= 0b11110111;
+ // clear bit 2-0 to 0 to set free running mode
+ *my_ADCSRB &= 0b11111000;
+
+  // setup the MUX Register
+ // clear bit 7 to 0 for AVCC analog reference
+ *my_ADMUX &= 0b01111111;
+ // set bit 6 to 1 for AVCC analog reference
+ *my_ADMUX |= 0b01000000;
+  // clear bit 5 to 0 for right adjust result
+ *my_ADMUX &= 0b11011111;
+ // clear bit 4-0 to 0 to reset the channel and gain bits
+ *my_ADMUX &= 0b11100000;
+}
+
+unsigned int adc_read(unsigned char adc_channel_num) //work with channel 0
+{
+  // clear the channel selection bits (MUX 4:0)
+  *my_ADMUX &= 0b11110000;
+
+  // clear the channel selection bits (MUX 5) hint: it's not in the ADMUX register
+  *my_ADMUX &= 0b11011111; // the hint's a little worrying, and i supposedly can't write to it...
+ 
+  // set the channel selection bits for channel 0
+  *my_ADMUX |= adc_channel_num; //assuming i'm inputting it as binary?
+
+  // set bit 6 of ADCSRA to 1 to start a conversion
+  *my_ADCSRA |= 0b01000000;
+
+  // wait for the conversion to complete
+  while((*my_ADCSRA & 0x40) != 0);
+  // return the result in the ADC data register and format the data based on right justification (check the lecture slide)
+
+  unsigned int val = (*my_ADC_DATA & 0x03FF); //not sure if this takes care of the garbage data but
+  return val;
+}
+
+// All Serial Stuff
+void U0init(int U0baud)
+{
+ unsigned long FCPU = 16000000;
+ unsigned int tbaud;
+ tbaud = (FCPU / 16 / U0baud - 1);
+ // Same as (FCPU / (16 * U0baud)) - 1;
+ *myUCSR0A = 0x20;
+ *myUCSR0B = 0x18;
+ *myUCSR0C = 0x06;
+ *myUBRR0  = tbaud;
+}
+unsigned char U0kbhit()
+{
+  return *myUCSR0A & RDA;
+}
+unsigned char U0getchar()
+{
+  return *myUDR0;
+}
+void U0putchar(unsigned char U0pdata)
+{
+  while((*myUCSR0A & TBE)==0);
+  *myUDR0 = U0pdata;
+}
+
+//
+// my super lazy way to turn int to hex, from Lab 6
+//
+unsigned char myHexConverter(unsigned char input)
+{
+  switch (input) {
+    case 0:
+      return '0';
+    case 1:
+      return '1';
+    case 2:
+      return '2';
+    case 3:
+      return '3';
+    case 4:
+      return '4';
+    case 5:
+      return '5';
+    case 6:
+      return '6';
+    case 7:
+      return '7';
+    case 8:
+      return '8';
+    case 9:
+      return '9';
+    case 10:
+      return 'A';
+    case 11:
+      return 'B';
+    case 12:
+      return 'C';
+    case 13:
+      return 'D';
+    case 14:
+      return 'E';
+    case 15:
+      return 'F';
+    default:
+      return '0';
+  }
+}
+
+//
+// also from Lab 6, here's my Serial output method!
+//
+void sayIt(unsigned char cs1) {
+  //unsigned int leftSide = cs1 / 16;
+  unsigned int rightSide = cs1 % 16;
+
+  //U0putchar(myHexConverter(leftSide));
+  U0putchar(myHexConverter(rightSide));
+
+  U0putchar('\n'); // the linebreak
+
+  *myUDR0 = *myUDR0 & 0;
 }
 
 // Start Button ISR
