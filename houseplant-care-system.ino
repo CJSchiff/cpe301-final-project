@@ -29,13 +29,18 @@ unsigned char* channel0 = (unsigned char*) 0b0000;
  volatile unsigned char *myUCSR0C = (unsigned char *)0x00C2;
  volatile unsigned int *myUBRR0  = (unsigned int *) 0x00C4;
  volatile unsigned char *myUDR0   = (unsigned char *)0x00C6;
-// Buttons and Others (Port A and E)
+// Ports A and E (Buttons)
 volatile unsigned char *portDDRA = (unsigned char *) 0x21;
 volatile unsigned char *portA = (unsigned char *) 0x22;
 volatile unsigned char *pinA = (unsigned char *) 0x20;
 volatile unsigned char *portDDRE = (unsigned char *) 0x2D;
 volatile unsigned char *portE = (unsigned char *) 0x2E;
 volatile unsigned char *pinE = (unsigned char *) 0x2C;
+// Ports C and G (LEDs)
+volatile unsigned char *portDDRC = (unsigned char *) 0x27;
+volatile unsigned char *portC = (unsigned char *) 0x28;
+volatile unsigned char *portDDRG = (unsigned char *) 0x33;
+volatile unsigned char *portG = (unsigned char *) 0x34;
 
 // OTHER DEFINITION
 // global ticks counter
@@ -79,6 +84,9 @@ void setup() {
  *portA |= 0b00000101; //make PA0 and PA2 INPUT PULLUPs
  *portDDRE &= 0b11101111; // PE4 is INPUT
  *portE |= 0b00010000; // PE4 is INPUT PULLUP
+ // LEDs (all output: pins 33, 35, 37, 39 - that's PC4, PC2, PC0, PG2)
+ *portDDRC |= 0b00010101; //make PC4, PC2, PC0 outputs
+ *portDDRG |= 0b00000100; //make PG2 output
 }
 
 void loop() {
@@ -107,6 +115,27 @@ void loop() {
     if(mode >= 3) {
        mode = 1;
     }
+ }
+ // mode LED dictation
+ if(mode == 0) {
+  // 33 on, others off - OFF
+  *portC |= 0b00010000; //33 on
+  *portC &= 0b11111010; //35, 37 off
+  *portG &= 0b11111011; //39 off
+ } else if(mode == 1) {
+  // 35 on, others off - IDLE
+  *portC |= 0b00000100; //35 on
+  *portC &= 0b11101110; //33, 37 off
+  *portG &= 0b11111011; //39 off
+ } else if(mode == 2) {
+   // 37 on, others off - ACTIVE
+  *portC |= 0b00000001; //37 on
+  *portC &= 0b11101011; //33, 35 off
+  *portG &= 0b11111011; //39 off
+ } else {
+  // 39 on, others off - ERROR
+  *portC &= 0b11101010; //33, 35, 37 off
+  *portG |= 0b00000100; //39 on
  }
 }
 
