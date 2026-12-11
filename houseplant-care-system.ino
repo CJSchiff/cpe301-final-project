@@ -21,7 +21,6 @@ volatile unsigned char* my_ADCSRB = (unsigned char*) 0x7B;
 volatile unsigned char* my_ADCSRA = (unsigned char*) 0x7A;
 volatile unsigned int* my_ADC_DATA = (unsigned int*) 0x78;
 unsigned char* channel0 = (unsigned char*) 0b0000;
-int threshold = 7; // for now!  ensures anything above covers most of it!
 // Serial Monitor
  #define RDA 0x80
  #define TBE 0x20  
@@ -30,6 +29,13 @@ int threshold = 7; // for now!  ensures anything above covers most of it!
  volatile unsigned char *myUCSR0C = (unsigned char *)0x00C2;
  volatile unsigned int *myUBRR0  = (unsigned int *) 0x00C4;
  volatile unsigned char *myUDR0   = (unsigned char *)0x00C6;
+// Buttons and Others (Port A and E)
+volatile unsigned char *portDDRA = (unsigned char *) 0x21;
+volatile unsigned char *portA = (unsigned char *) 0x22;
+volatile unsigned char *pinA = (unsigned char *) 0x20;
+volatile unsigned char *portDDRE = (unsigned char *) 0x2D;
+volatile unsigned char *portE = (unsigned char *) 0x2E;
+volatile unsigned char *pinE = (unsigned char *) 0x2C;
 
 // OTHER DEFINITION
 // global ticks counter
@@ -38,16 +44,70 @@ unsigned char timer_running = 0;
 volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
 // RTC definition?
 RTC_DS1307 rtc;
+const byte seconds = 0;
+const byte minutes = 30;
+const byte hours = 09;
+const byte day = 11;
+const byte month = 12;
+const byte year = 26;
 // buzzes periodically rather than any melody; ergo, no frequencies needed
+// Flags and Timers
+volatile int countingFlag = 0; // at 0, it's not currently counting down.  at 1, it is.
+volatile unsigned int extremeTimer = 0; // [need to figure out how to do this; RTC or regular timer?  depends on the
+// flexibility we want to give!]
+
+// Easy-to-modify setting variables
+int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
+// build though
+int minThreshold = 7; // making it large for demonstration purposes; will want to recalibrate when flashed onto system
+int timerLength = 1; //again, need to figure out how we want to do this!  what unit?  could start with 5 seconds for here
 
 void setup() {
  // put your setup code here, to run once:
  attachInterrupt(0, startButton, RISING);
  rtc.begin();
+ U0init(9600); //set up UART
+ adc_init(); //set up ADC
+
+ // set time
+ rtc.setTime(hours, minutes, seconds);
+ rtc.setDate(day, month, year);
+
+ // PIN MODES
+ // Buttons (all input: pins 2, 22, 24 - that's PE4, PA0, PA2).  going with DDR 0 PORT 1 for input pullup
+ *portDDRA &= 0b11111010; //make PA0 and PA2 INPUTs
+ *portA |= 0b00000101; //make PA0 and PA2 INPUT PULLUPs
+ *portDDRE &= 0b11101111; // PE4 is INPUT
+ *portE |= 0b00010000; // PE4 is INPUT PULLUP
 }
 
 void loop() {
  // put your main code here, to run repeatedly:
+ // check + sense
+  int currentLevel = adc_read(channel0)
+  if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
+  //if the value is less than the threshold display the value on the Serial monitor
+    sayIt(currentLevel);
+    countingFlag = 0;
+  //if the value is over the threshold display "Water Level: High" message on the Serial monitor.
+  } else {
+    // check if countingFlag is 0.  if so, set it to 1 and begin timer
+   if(countingFlag == 0) {
+    countingFlag = 1;
+    // begin timer
+   }
+  }
+ // START button is already covered by interrupt; no need to double up
+ // OFF button - if PA0 is HIGH, then go to OFF regardless of state
+  if(0b00000001 & *pinA != 0) {
+    mode = 0;
+  }
+ // RESET button - if PA2 is HIGH, then go to IDLE if in ERROR
+ if(0b00000100 & *pinA != 0) {
+    if(mode >= 3) {
+       mode = 1;
+    }
+ }
 }
 
 // All ADC/Analog Stuff
