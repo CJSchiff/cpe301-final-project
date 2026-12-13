@@ -58,15 +58,15 @@ const byte year = 26;
 // buzzes periodically rather than any melody; ergo, no frequencies needed
 // Flags and Timers
 volatile int countingFlag = 0; // at 0, it's not currently counting down.  at 1, it is.
-volatile unsigned int extremeTimer = 0; // [need to figure out how to do this; RTC or regular timer?  depends on the
-// flexibility we want to give!]
-volatile int buzzerFlag = 0; // at 0, no noise.  at 1, noise.
+volatile unsigned long extremeTimer = 4294967295; // for millis() purposes; initial value
+//volatile int buzzerFlag = 0; // at 0, no noise.  at 1, noise.
+ // unnecessary actually!  synonymous with mode being 2, if i'm looking at it right
 
 // Easy-to-modify setting variables
 int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
 // build though
 int minThreshold = 7; // making it large for demonstration purposes; will want to recalibrate when flashed onto system
-int timerLength = 1; //again, need to figure out how we want to do this!  what unit?  could start with 5 seconds for here
+int timerLength = 5000; //RAAAAH it's in milliseconds!  86.4 million if it was truly a day
 
 void setup() {
  // put your setup code here, to run once:
@@ -96,18 +96,26 @@ void loop() {
  // put your main code here, to run repeatedly:
  // check + sense
   int currentLevel = adc_read(channel0)
+if(mode = 1) { // only happens in IDLE!
   if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
   //if the value is less than the threshold display the value on the Serial monitor
-    sayIt(currentLevel);
+    sayIt(currentLevel); //CUT OUT WHEN RTC + SERIAL REVAMP IS DONE
     countingFlag = 0;
   //if the value is over the threshold display "Water Level: High" message on the Serial monitor.
   } else {
     // check if countingFlag is 0.  if so, set it to 1 and begin timer
    if(countingFlag == 0) {
     countingFlag = 1;
-    // begin timer
+    extremeTimer = millis(); // begin timer
    }
   }
+ // buzzer set if it's been long enough!
+ if(millis() >= (extremeTimer + timerLength)) {
+  // dear computer, please annoy the user into watering their plant
+  mode = 2;
+ }
+}
+ 
  // START button is already covered by interrupt; no need to double up
  // OFF button - if PA0 is HIGH, then go to OFF regardless of state
   if(0b00000001 & *pinA != 0) {
@@ -141,12 +149,12 @@ void loop() {
   *portG |= 0b00000100; //39 on
  }
  
-  // buzzer operations
-  if(buzzerFlag == 0) {
-   *portA &= 0b10111111; //28 off
-  } else {
-   *portA |= 0b01000000; //28 on
-  }
+ // making buzzer match its flag: mode 2
+ if(buzzerFlag != 2) {
+  *portA &= 0b10111111; //28 off
+ } else {
+  *portA |= 0b01000000; //28 on
+ }
 }
 
 // All ADC/Analog Stuff
@@ -283,6 +291,20 @@ void sayIt(unsigned char cs1) {
   U0putchar('\n'); // the linebreak
 
   *myUDR0 = *myUDR0 & 0;
+}
+
+//
+// Lab 5's provided delay function!
+//
+void MyDelay(unsigned int ticks)
+{
+ *myTCCR1B &= 0xF8; //makes sure timer is off
+ *myTCNT1 = (unsigned int) (65536 - ticks); //loads counter
+ *myTCCR1B |= 0b00000101; //Pre-scaler 1024, timer on (|= 0x05)?
+ while((*myTIFR1 & 0x01)==0); //wait for TIFR overflow flag bit to be set
+ *myTCCR1B &= 0xF8; //turn off the timer after getting delay
+ *myTIFR1 |= 0x01; //clear the flag bit for next use
+ // NOTE: Writing a 1 sets bit to 0!  Still not sure why.  Toggle?
 }
 
 // Start Button ISR
