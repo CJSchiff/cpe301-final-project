@@ -75,6 +75,10 @@ void setup() {
  U0init(9600); //set up UART
  adc_init(); //set up ADC
  lcd.begin(16, 2); // number of coluns and rows
+ 
+  lcd.clear();
+  lcd.home();
+  lcd.print("OFF");
 
  // PIN MODES
  // Buttons (all input: pins 2, 22, 24 - that's PE4, PA0, PA2).  going with DDR 0 PORT 1 for input pullup
@@ -121,6 +125,9 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  // OFF button - if PA0 is HIGH, then go to OFF regardless of state
   if((0b00000001 & *pinA) != 0) {
     mode = 0;
+    lcd.clear();
+    lcd.home();
+    lcd.print("OFF");
   }
  // RESET button - if PA2 is HIGH, then go to IDLE if in ERROR
  if((0b00000100 & *pinA) != 0) {
@@ -161,7 +168,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  // (OBSOLETE!  We're just connecting it to the green LED anyway!)
 
  // LCD Records
-  if(millis() % 1000 == 0) {
+  if(millis() % 1000 == 0 && mode != 0) {
     lcd.clear();
     lcd.home();
     lcd.print("HUMIDITY: ");
@@ -171,6 +178,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
       lcd.print("ISSUE!!!");
     }
   }
+
 }
 
 // All ADC/Analog Stuff
