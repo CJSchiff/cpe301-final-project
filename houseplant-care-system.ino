@@ -95,7 +95,7 @@ void setup() {
 void loop() {
  // put your main code here, to run repeatedly:
  // check + sense
-  int currentLevel = adc_read(channel0)
+  int currentLevel = adc_read(channel0);
 if(mode == 1) { // only happens in IDLE!
   if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
   //if the value is less than the threshold display the value on the Serial monitor
@@ -115,7 +115,7 @@ if(mode == 1) { // only happens in IDLE!
   mode = 2;
  }
 }
-if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
+if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  //repeated again so as to have a way to re-enter mode 1!  probably awkward implementation
  mode = 1;
 }
