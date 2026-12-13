@@ -96,7 +96,7 @@ void loop() {
  // put your main code here, to run repeatedly:
  // check + sense
   int currentLevel = adc_read(channel0)
-if(mode = 1) { // only happens in IDLE!
+if(mode == 1) { // only happens in IDLE!
   if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
   //if the value is less than the threshold display the value on the Serial monitor
     sayIt(currentLevel); //CUT OUT WHEN RTC + SERIAL REVAMP IS DONE
@@ -115,6 +115,10 @@ if(mode = 1) { // only happens in IDLE!
   mode = 2;
  }
 }
+if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
+ //repeated again so as to have a way to re-enter mode 1!  probably awkward implementation
+ mode = 1;
+}
  
  // START button is already covered by interrupt; no need to double up
  // OFF button - if PA0 is HIGH, then go to OFF regardless of state
@@ -127,6 +131,7 @@ if(mode = 1) { // only happens in IDLE!
        mode = 1;
     }
  }
+ 
  // mode LED dictation
  if(mode == 0) {
   // 33 on, others off - OFF
@@ -150,7 +155,7 @@ if(mode = 1) { // only happens in IDLE!
  }
  
  // making buzzer match its flag: mode 2
- if(buzzerFlag != 2) {
+ if(mode != 2) {
   *portA &= 0b10111111; //28 off
  } else {
   *portA |= 0b01000000; //28 on
