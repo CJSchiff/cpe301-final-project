@@ -70,15 +70,11 @@ int timerLength = 5000; //RAAAAH it's in milliseconds!  86.4 million if it was t
 
 void setup() {
  // put your setup code here, to run once:
- attachInterrupt(0, startButton, RISING);
+ attachInterrupt(digitalPinToInterrupt(2), startButton, RISING);
  rtc.begin();
  rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
  U0init(9600); //set up UART
  adc_init(); //set up ADC
-
- // set time
- rtc.setTime(hours, minutes, seconds);
- rtc.setDate(day, month, year);
 
  // PIN MODES
  // Buttons (all input: pins 2, 22, 24 - that's PE4, PA0, PA2).  going with DDR 0 PORT 1 for input pullup
@@ -89,8 +85,8 @@ void setup() {
  // LEDs (all output: pins 33, 35, 37, 39 - that's PC4, PC2, PC0, PG2)
  *portDDRC |= 0b00010101; //make PC4, PC2, PC0 outputs
  *portDDRG |= 0b00000100; //make PG2 output
- // Buzzer (output: pin 28 - that's PA6)
- *portDDRA |= 0b01000000; //make PA6 output
+ // Buzzer (output: pin 26 - that's PB7)
+ *portDDRB |= 0b10000000; //make PB7 output
 }
 
 void loop() {
@@ -123,11 +119,11 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  
  // START button is already covered by interrupt; no need to double up
  // OFF button - if PA0 is HIGH, then go to OFF regardless of state
-  if(0b00000001 & *pinA != 0) {
+  if((0b00000001 & *pinA) != 0) {
     mode = 0;
   }
  // RESET button - if PA2 is HIGH, then go to IDLE if in ERROR
- if(0b00000100 & *pinA != 0) {
+ if((0b00000100 & *pinA) != 0) {
     if(mode >= 3) {
        mode = 1;
     }
@@ -135,32 +131,51 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  
  // mode LED dictation
  if(mode == 0) {
-  // 33 on, others off - OFF
-  *portC |= 0b00010000; //33 on
-  *portC &= 0b11111010; //35, 37 off
-  *portG &= 0b11111011; //39 off
- } else if(mode == 1) {
-  // 35 on, others off - IDLE
+  // 33 on, others off - OFF (red)
+  *portC &= 0b11101010; //33, 35, 37 off
+  *portG |= 0b00000100; //39 on
+ } else if(mode == 2) {
+  // 35 on, others off - ACTIVE (green) 
   *portC |= 0b00000100; //35 on
   *portC &= 0b11101110; //33, 37 off
   *portG &= 0b11111011; //39 off
- } else if(mode == 2) {
-   // 37 on, others off - ACTIVE
+ } else if(mode == 1) {
+   // 37 on, others off - IDLE (yellow)
   *portC |= 0b00000001; //37 on
   *portC &= 0b11101011; //33, 35 off
   *portG &= 0b11111011; //39 off
  } else {
-  // 39 on, others off - ERROR
-  *portC &= 0b11101010; //33, 35, 37 off
-  *portG |= 0b00000100; //39 on
+  // 39 on, others off - ERROR (blue)
+  *portC |= 0b00010000; //33 on
+  *portC &= 0b11111010; //35, 37 off
+  *portG &= 0b11111011; //39 off
  }
  
  // making buzzer match its flag: mode 2
- if(mode != 2) {
-  *portA &= 0b10111111; //28 off
- } else {
-  *portA |= 0b01000000; //28 on
+ // if(mode == 2) {
+ // *portB |= 0b10000000; //26 on
+ // Serial.print("!");
+ //} else {
+ // *portB &= 0b01111111; //26 off
+ //}
+ // (OBSOLETE!  We're just connecting it to the green LED anyway!)
+
+
+ //checker; please remove after use
+ if(mode == 0) {
+   Serial.print("OFF");
  }
+ if(mode == 1) {
+  Serial.print("IDLE");
+ }
+ if(mode == 2) {
+  Serial.print("ACTIVE");
+ }
+ if(mode >= 3) {
+  Serial.print("ERROR");
+ }
+ Serial.print(" - ");
+ Serial.println(currentLevel);
 }
 
 // All ADC/Analog Stuff
