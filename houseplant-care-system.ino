@@ -60,6 +60,7 @@ const byte year = 26;
 volatile int countingFlag = 0; // at 0, it's not currently counting down.  at 1, it is.
 volatile unsigned int extremeTimer = 0; // [need to figure out how to do this; RTC or regular timer?  depends on the
 // flexibility we want to give!]
+volatile int buzzerFlag = 0; // at 0, no noise.  at 1, noise.
 
 // Easy-to-modify setting variables
 int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
@@ -87,6 +88,8 @@ void setup() {
  // LEDs (all output: pins 33, 35, 37, 39 - that's PC4, PC2, PC0, PG2)
  *portDDRC |= 0b00010101; //make PC4, PC2, PC0 outputs
  *portDDRG |= 0b00000100; //make PG2 output
+ // Buzzer (output: pin 28 - that's PA6)
+ *portDDRA |= 0b01000000; //make PA6 output
 }
 
 void loop() {
@@ -137,6 +140,13 @@ void loop() {
   *portC &= 0b11101010; //33, 35, 37 off
   *portG |= 0b00000100; //39 on
  }
+ 
+  // buzzer operations
+  if(buzzerFlag == 0) {
+   *portA &= 0b10111111; //28 off
+  } else {
+   *portA |= 0b01000000; //28 on
+  }
 }
 
 // All ADC/Analog Stuff
