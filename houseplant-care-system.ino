@@ -2,6 +2,7 @@
 
 // Library imports
 #include <RTClib.h>
+#include <LiquidCrystal.h>
 
 // PIN/REGISTER DEFINITION
 // Timer and Port B (Buzzer, etc)
@@ -49,18 +50,16 @@ unsigned char timer_running = 0;
 volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
 // RTC definition?
 RTC_DS1307 rtc;
-//const byte seconds = 0;
-//const byte minutes = 30;
-//const byte hours = 09;
-//const byte day = 11;
-//const byte month = 12;
-//const byte year = 2026;
-// buzzes periodically rather than any melody; ergo, no frequencies needed
 // Flags and Timers
 volatile int countingFlag = 0; // at 0, it's not currently counting down.  at 1, it is.
 volatile unsigned long extremeTimer = 4294967295; // for millis() purposes; initial value
 //volatile int buzzerFlag = 0; // at 0, no noise.  at 1, noise.
  // unnecessary actually!  synonymous with mode being 2, if i'm looking at it right
+// LCD definition
+const int RS = 13, EN = 12, D4 = 6, D5 = 5, D6 = 4, D7 = 3; // affixed!
+int right=0,up=0;
+int dir1=0,dir2=0;
+LiquidCrystal lcd(RS, EN, D4, D5, D6, D7);
 
 // Easy-to-modify setting variables
 int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
@@ -75,6 +74,7 @@ void setup() {
  rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
  U0init(9600); //set up UART
  adc_init(); //set up ADC
+ lcd.begin(16, 2); // number of coluns and rows
 
  // PIN MODES
  // Buttons (all input: pins 2, 22, 24 - that's PE4, PA0, PA2).  going with DDR 0 PORT 1 for input pullup
@@ -96,7 +96,7 @@ void loop() {
 if(mode == 1) { // only happens in IDLE!
   if(currentLevel <= maxThreshold && currentLevel >= minThreshold) {
   //if the value is less than the threshold display the value on the Serial monitor
-    sayIt(currentLevel); //CUT OUT WHEN RTC + SERIAL REVAMP IS DONE
+    //sayIt(currentLevel); //CUT OUT WHEN RTC + SERIAL REVAMP IS DONE
     countingFlag = 0;
   //if the value is over the threshold display "Water Level: High" message on the Serial monitor.
   } else {
@@ -160,22 +160,17 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  //}
  // (OBSOLETE!  We're just connecting it to the green LED anyway!)
 
-
- //checker; please remove after use
- if(mode == 0) {
-   Serial.print("OFF");
- }
- if(mode == 1) {
-  Serial.print("IDLE");
- }
- if(mode == 2) {
-  Serial.print("ACTIVE");
- }
- if(mode >= 3) {
-  Serial.print("ERROR");
- }
- Serial.print(" - ");
- Serial.println(currentLevel);
+ // LCD Records
+  if(millis() % 1000 == 0) {
+    lcd.clear();
+    lcd.home();
+    lcd.print("HUMIDITY: ");
+    lcd.print(currentLevel);
+    if(currentLevel > maxThreshold || currentLevel < minThreshold) {
+      lcd.setCursor(0,1);
+      lcd.print("ISSUE!!!");
+    }
+  }
 }
 
 // All ADC/Analog Stuff
