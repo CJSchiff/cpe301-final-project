@@ -49,12 +49,12 @@ unsigned char timer_running = 0;
 volatile int mode = 0; // 0 is OFF, 1 is IDLE, 2 is ACTIVE, 3 (or anything else) is ERROR
 // RTC definition?
 RTC_DS1307 rtc;
-const byte seconds = 0;
-const byte minutes = 30;
-const byte hours = 09;
-const byte day = 11;
-const byte month = 12;
-const byte year = 26;
+//const byte seconds = 0;
+//const byte minutes = 30;
+//const byte hours = 09;
+//const byte day = 11;
+//const byte month = 12;
+//const byte year = 2026;
 // buzzes periodically rather than any melody; ergo, no frequencies needed
 // Flags and Timers
 volatile int countingFlag = 0; // at 0, it's not currently counting down.  at 1, it is.
@@ -72,6 +72,7 @@ void setup() {
  // put your setup code here, to run once:
  attachInterrupt(0, startButton, RISING);
  rtc.begin();
+ rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
  U0init(9600); //set up UART
  adc_init(); //set up ADC
 
