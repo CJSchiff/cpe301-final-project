@@ -138,7 +138,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  
  // mode LED dictation
  if(mode == 0) {
-  // 33 on, others off - OFF (red)
+  // 33 on, others off - OFF (blue)
   *portC &= 0b11101010; //33, 35, 37 off
   *portG |= 0b00000100; //39 on
  } else if(mode == 2) {
@@ -152,7 +152,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
   *portC &= 0b11101011; //33, 35 off
   *portG &= 0b11111011; //39 off
  } else {
-  // 39 on, others off - ERROR (blue)
+  // 39 on, others off - ERROR (red)
   *portC |= 0b00010000; //33 on
   *portC &= 0b11111010; //35, 37 off
   *portG &= 0b11111011; //39 off
@@ -179,6 +179,21 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
     }
   }
 
+ // Regular Serial Monitor Report
+ if(millis() % 1000 == 0) { //should be 60000
+  DateTime currentTime = rtc.now();
+  String toOutput = currentTime.toString("[hh:mm AP] - ");
+  String stringLevel = String(currentLevel);
+  toOutput = toOutput + "Humidity: " + currentLevel; 
+  int bufferLength = 13 + 10 + stringLevel.length() + 1; //extending it by 1 works, but leaves a box
+  char buffer[bufferLength];
+  toOutput.toCharArray(buffer,bufferLength);
+  
+  for(int i=0; i < bufferLength; i++) {
+    U0putchar(buffer[i]);
+  }
+  U0putchar('\n');
+ }
 }
 
 // All ADC/Analog Stuff
@@ -312,7 +327,7 @@ void sayIt(unsigned char cs1) {
   //U0putchar(myHexConverter(leftSide));
   U0putchar(myHexConverter(rightSide));
 
-  U0putchar('\n'); // the linebreak
+  //U0putchar('\n'); // the linebreak
 
   *myUDR0 = *myUDR0 & 0;
 }
