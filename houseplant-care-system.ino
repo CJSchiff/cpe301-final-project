@@ -60,6 +60,8 @@ const int RS = 13, EN = 12, D4 = 6, D5 = 5, D6 = 4, D7 = 3; // affixed!
 int right=0,up=0;
 int dir1=0,dir2=0;
 LiquidCrystal lcd(RS, EN, D4, D5, D6, D7);
+// Misc
+int pastLevel = 0;
 
 // Easy-to-modify setting variables
 int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
@@ -102,7 +104,6 @@ if(mode == 1) { // only happens in IDLE!
   //if the value is less than the threshold display the value on the Serial monitor
     //sayIt(currentLevel); //CUT OUT WHEN RTC + SERIAL REVAMP IS DONE
     countingFlag = 0;
-  //if the value is over the threshold display "Water Level: High" message on the Serial monitor.
   } else {
     // check if countingFlag is 0.  if so, set it to 1 and begin timer
    if(countingFlag == 0) {
@@ -117,8 +118,8 @@ if(mode == 1) { // only happens in IDLE!
  }
 }
 if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
- //repeated again so as to have a way to re-enter mode 1!  probably awkward implementation
- mode = 1;
+  //repeated again so as to have a way to re-enter mode 1!  probably awkward implementation
+  mode = 1;
 }
  
  // START button is already covered by interrupt; no need to double up
@@ -194,6 +195,12 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
   }
   U0putchar('\n');
  }
+
+ // Checks for dramatic fluctuation
+ if(abs(currentLevel - pastLevel) > 50) {
+  mode = 3;
+ }
+ pastLevel = currentLevel;
 }
 
 // All ADC/Analog Stuff
