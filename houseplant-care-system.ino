@@ -1,4 +1,4 @@
-// Group 20
+// Group 20: David Craven, Gunnar Storey, Colin Schiff
 
 // Library imports
 #include <RTClib.h>
