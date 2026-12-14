@@ -65,7 +65,7 @@ LiquidCrystal lcd(RS, EN, D4, D5, D6, D7);
 int maxThreshold = 30; // for now!  ensures anything above covers most of it!  probably would want it higher in the proper
 // build though
 int minThreshold = 7; // making it large for demonstration purposes; will want to recalibrate when flashed onto system
-int timerLength = 5000; //RAAAAH it's in milliseconds!  86.4 million if it was truly a day
+int timerLength = 5000; //please note it would be 86.4 million under normal circumstances; it's only 5 seconds here for demonstration purposes
 
 void setup() {
  // put your setup code here, to run once:
@@ -168,7 +168,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  // (OBSOLETE!  We're just connecting it to the green LED anyway!)
 
  // LCD Records
-  if(millis() % 1000 == 0 && mode != 0) {
+  if(millis() % 60000 == 0 && mode != 0) {
     lcd.clear();
     lcd.home();
     lcd.print("HUMIDITY: ");
@@ -180,7 +180,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
   }
 
  // Regular Serial Monitor Report
- if(millis() % 1000 == 0) { //should be 60000
+ if(millis() % 60000 == 0) {
   DateTime currentTime = rtc.now();
   String toOutput = currentTime.toString("[hh:mm AP] - ");
   String stringLevel = String(currentLevel);
