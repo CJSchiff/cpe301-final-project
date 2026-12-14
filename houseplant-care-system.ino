@@ -85,9 +85,9 @@ void setup() {
  // PIN MODES
  // Buttons (all input: pins 2, 22, 24 - that's PE4, PA0, PA2).  going with DDR 0 PORT 1 for input pullup
  *portDDRA &= 0b11111010; //make PA0 and PA2 INPUTs
- *portA |= 0b00000101; //make PA0 and PA2 INPUT PULLUPs
+ *portA &= 0b11111010; //make PA0 and PA2 have PULLUP turned off
  *portDDRE &= 0b11101111; // PE4 is INPUT
- *portE |= 0b00010000; // PE4 is INPUT PULLUP
+ *portE &= 0b11101111; // PE4 has PULLUP turned off
  // LEDs (all output: pins 33, 35, 37, 39 - that's PC4, PC2, PC0, PG2)
  *portDDRC |= 0b00010101; //make PC4, PC2, PC0 outputs
  *portDDRG |= 0b00000100; //make PG2 output
