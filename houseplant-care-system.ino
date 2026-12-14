@@ -197,7 +197,7 @@ if(currentLevel <= maxThreshold && currentLevel >= minThreshold && mode == 2) {
  }
 
  // Checks for dramatic fluctuation
- if(abs(currentLevel - pastLevel) > 50) {
+ if(abs(currentLevel - pastLevel) > 75) {
   mode = 3;
  }
  pastLevel = currentLevel;
