@@ -1,7 +1,0 @@
-Test the humidity sensor and see what 'wet', 'dry', and 'somewhere inbetween' are, roughly.
-  Then we just have the threshold and tolerance divide 'somewhere inbetween' from the other two!
-Redo the diagrams to remove the potentiometer!
-Have LCD show the current humidity value, along with a notice of mode(?)
-  And maybe whether or not it's outside threshold and counting down currently!
-
-Add to this or remove from this as stuff gets fixed!  Thank you!
